@@ -1,0 +1,69 @@
+# main.py
+
+import os
+from gui import ManoGUI 
+from mano_computer import Computer
+from control_unit import ControlUnit
+from profiler import Profiler, load_files_into_memory
+from assembler import assemble_program
+from CLI import CLIManager
+
+
+if __name__ == "__main__":
+
+    print("\n***************************************")
+    print("*** COE 341: MANO SIMULATOR PROJECT ***")
+    print("***************************************")
+    print("Made by: Amira Azim, Farah Tawalbeh, Mariam Moghazi, Dana Khalil")
+    print("Instructor: Dr. Ihab Amer")
+    print("--------------------------------------\n")
+    
+    # CONFIGURATION AND INITIALIZATION
+    ASSEMBLY_FILE = "program.asm"
+    HEX_FILE = "program.txt"
+    DATA_FILE = "data.txt"
+
+    profiler = Profiler()
+    computer = Computer(profiler)
+    control_unit = ControlUnit(computer, profiler)
+
+    # ASSEMBLY & FILE LOAD LOGIC
+    if os.path.exists(ASSEMBLY_FILE):
+        # Run assembler
+        assemble_program(ASSEMBLY_FILE, HEX_FILE)
+    
+    try:
+        load_files_into_memory(computer, HEX_FILE, DATA_FILE)
+    except Exception as e:
+        print(f"Error: {e}. Starting with default memory state.")
+        # We continue even if load fails to allow manual commands/reset in GUI
+
+    # Final setup before launch
+    computer.set_register('PC', 0x100)
+    profiler.reset()
+
+    # CONDITIONAL LAUNCH PROMPT
+    
+    print("\n--- LAUNCH OPTIONS ---")
+    
+    # Instantiate CLI manager here for clean code
+    cli_manager = CLIManager(computer, control_unit, profiler)
+    
+    # Get user choice
+    choice = input("Do you want to run the [G]UI or [C]LI? (G/C): ").lower()
+    
+    print("Launching simulator...")
+    print("Made...")
+    
+    if choice == 'g':
+        # Launch GUI
+        app = ManoGUI(computer, control_unit, profiler, HEX_FILE, DATA_FILE)
+        app.mainloop()
+        
+    elif choice == 'c':
+        # Launch CLI
+        cli_manager.start_cli()
+        
+    else:
+        print("Invalid choice. Defaulting to CLI.")
+        cli_manager.start_cli()
